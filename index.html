@@ -1,0 +1,2129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Muscle Atlas | Interactive 3D Anatomy</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper: #f8f6ef;
+  --white: #fffdf8;
+  --ink: #19332e;
+  --muted: #51645d;
+  --line: #d8dfd4;
+  --accent: #245e50;
+  --mint: #e7efe6;
+  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: var(--paper); }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+button, input[type="search"] { border: 1px solid var(--line); border-radius: 8px; }
+button { background: var(--white); padding: .44rem .7rem; font-weight: 650; }
+button:hover:not(:disabled) { background: var(--mint); }
+button[aria-pressed="true"], button.primary { background: var(--accent); color: white; border-color: var(--accent); }
+button.primary:hover:not(:disabled), button[aria-pressed="true"]:hover:not(:disabled) { background: #194b40; }
+:focus-visible { outline: 3px solid #227964; outline-offset: 3px; }
+[hidden] { display: none !important; }
+.shell { max-width: 1360px; padding: 0 clamp(12px,3.6vw,50px); margin: auto; }
+.masthead { border-bottom: 1px solid var(--line); background: var(--white); }
+.masthead .shell { display: flex; align-items: center; gap: 12px; padding-block: 12px; }
+.emblem { display: grid; place-items: center; border-radius: 9px; width: 37px; height: 37px; background: #e7efe6; color: #235d50; font-size: 24px; line-height: 1; }
+.wordmark { font-weight: 750; letter-spacing: .08em; text-transform: uppercase; font-size: .78rem; }
+.intro { padding: 25px 0 19px; }
+h1, h2, p { margin: 0; }
+h1 { font: 500 clamp(2.15rem, 4vw, 3.5rem)/1.02 Georgia, serif; letter-spacing: -.035em; }
+.intro p { margin-top: 9px; color: var(--muted); }
+.regions { display: flex; flex-wrap: wrap; gap: 7px; margin: 0 0 13px; }
+.regions button { border-radius: 99px; padding: .43rem .86rem; font-size: .88rem; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 350px); gap: 15px; align-items: start; }
+.viewer, .inspector { border: 1px solid var(--line); border-radius: 15px; background: var(--white); min-width: 0; overflow: hidden; }
+.toolbar { display: flex; gap: 8px 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 10px 12px; }
+.views, .tools, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.toolbar button { font-size: .83rem; min-height: 35px; padding: .36rem .58rem; white-space: nowrap; }
+.tools .zoom { min-width: 35px; font-size: 1.05rem; line-height: 1; }
+.stage { height: clamp(395px, calc(100vh - 332px), 690px); position: relative; overflow: hidden; isolation: isolate;
+  background: radial-gradient(ellipse at 50% 43%, #fcfaf3 0%, #f0eee4 63%, #e5e7dc 100%);
+  border-block: 1px solid var(--line);
+}
+.stage canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.stage canvas:active { cursor: grabbing; }
+.stage canvas:focus-visible { outline-offset: -4px; }
+.stage-status { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 18px; pointer-events: none; }
+.orientation { position: absolute; top: 12px; left: 12px; background: #fffdf4e8; border: 1px solid #d8dfd4; padding: .28rem .55rem; border-radius: 6px; font-size: .73rem; font-weight: 680; pointer-events: none; }
+.leader { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.callout { position: absolute; max-width: min(210px, 42%); padding: .4rem .6rem; border: 1px solid #174c41; border-radius: 7px; background: #194a40; color: white;
+  transform: translateY(-50%); pointer-events: none; font-size: .8rem; font-weight: 680; overflow-wrap: anywhere; box-shadow: 0 2px 8px #18383133;
+}
+.viewer-footer { display: flex; align-items: center; justify-content: space-between; gap: 7px 14px; flex-wrap: wrap; padding: 10px 12px; color: var(--muted); font-size: .76rem; }
+.viewer-footer label { display: flex; align-items: center; gap: 5px; font-weight: 650; color: var(--ink); cursor: pointer; }
+input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px; }
+.panel { padding: 15px 16px; }
+.panel + .panel { border-top: 1px solid var(--line); }
+.panel h2 { font: 500 1.45rem/1.16 Georgia, serif; letter-spacing: -.015em; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 7px; }
+.panel-head button, .actions button { font-size: .78rem; }
+.detail { background: #f0f4eb; min-height: 128px; }
+.eyebrow { color: var(--accent); text-transform: uppercase; letter-spacing: .11em; font-size: .67rem; font-weight: 750; margin-bottom: 6px; }
+.description { color: var(--muted); margin-top: 7px; font-size: .87rem; }
+.actions { margin-top: 10px; }
+.search { width: 100%; margin-top: 10px; padding: .52rem .62rem; background: #fffefb; }
+.filter-row { margin: 8px 0; display: flex; align-items: center; justify-content: space-between; gap: 5px; color: var(--muted); font-size: .76rem; }
+.filter-row label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+.list { max-height: clamp(205px, calc(100vh - 553px), 470px); overflow-y: auto; scrollbar-width: thin; padding: 2px 5px 2px 3px; }
+.list h3 { text-transform: uppercase; font-size: .66rem; letter-spacing: .09em; color: var(--muted); margin: 12px 0 4px; }
+.list h3:first-child { margin-top: 2px; }
+.list button { display: flex; width: 100%; align-items: center; gap: 8px; text-align: left; background: transparent; border-color: transparent; padding: .4rem .35rem; font-size: .84rem; font-weight: 550; }
+.list button[aria-pressed="true"] { background: var(--mint); color: var(--ink); border-color: #aec5b6; font-weight: 700; }
+.list button[aria-pressed="true"]:hover { background: #dbe8d8; }
+.swatch { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.credits { color: var(--muted); font-size: .76rem; padding: 12px 0 22px; max-width: 100ch; }
+.credits summary { cursor: pointer; width: max-content; }
+.credits p { margin-top: 7px; }
+.credits a { color: var(--accent); }
+@media (max-width: 840px) {
+  .layout { grid-template-columns: minmax(0,1fr) minmax(235px, 270px); gap: 9px; }
+  .panel { padding: 12px; }
+}
+@media (max-width: 665px) {
+  .layout { grid-template-columns: 1fr; }
+  .stage { height: clamp(365px, 56vh, 545px); }
+  .list { max-height: 330px; }
+  .intro { padding-top: 19px; }
+}
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="shell"><span class="emblem" aria-hidden="true">✳</span><span class="wordmark">Anatomy Lab</span></div>
+</header>
+<main class="shell">
+  <div class="intro">
+    <h1>Muscle Atlas</h1>
+    <p>Rotate the model and select a muscle to see its name and what it does.</p>
+  </div>
+  <nav class="regions" id="regions" aria-label="Body region" data-model-control>
+    <button type="button" data-region="All" aria-pressed="true">Whole body</button>
+    <button type="button" data-region="Head" aria-pressed="false">Head</button>
+    <button type="button" data-region="Neck" aria-pressed="false">Neck</button>
+    <button type="button" data-region="Torso" aria-pressed="false">Torso</button>
+    <button type="button" data-region="Arms" aria-pressed="false">Arms</button>
+    <button type="button" data-region="Legs" aria-pressed="false">Legs</button>
+  </nav>
+  <div class="layout">
+    <section class="viewer" aria-label="3D muscle model">
+      <div class="toolbar" data-model-control>
+        <div class="views" id="views" role="group" aria-label="Camera views">
+          <button type="button" data-angle="Front" aria-pressed="true" title="Anterior view">Front</button>
+          <button type="button" data-angle="Back" aria-pressed="false" title="Posterior view">Back</button>
+          <button type="button" data-angle="Left" aria-pressed="false" title="Anatomical left view">Left</button>
+          <button type="button" data-angle="Right" aria-pressed="false" title="Anatomical right view">Right</button>
+        </div>
+        <div class="tools" role="group" aria-label="Zoom and reset">
+          <button type="button" class="zoom" id="out" aria-label="Zoom out">−</button>
+          <button type="button" class="zoom" id="in" aria-label="Zoom in">+</button>
+          <button type="button" id="reset">Reset</button>
+        </div>
+      </div>
+      <div class="stage" id="stage">
+        <div id="stageStatus" class="stage-status" role="status">Loading the 3D model…</div>
+        <span class="orientation" id="orientation" aria-hidden="true" hidden>Anterior</span>
+        <svg id="leader" class="leader" aria-hidden="true" hidden>
+          <line stroke="#194a40" stroke-width="1.5"/>
+          <circle r="4.5" stroke="#fffdf8" stroke-width="1.5" fill="#194a40"/>
+        </svg>
+        <div id="callout" class="callout" aria-hidden="true" hidden></div>
+      </div>
+      <div class="viewer-footer">
+        <span id="controlsHint">Drag to rotate · Scroll or pinch to zoom · Right-drag or two-finger drag to pan</span>
+        <label><input type="checkbox" id="labels" checked> Show label</label>
+      </div>
+    </section>
+    <aside class="inspector" aria-label="Muscle study panel">
+      <section class="panel detail" aria-labelledby="detailTitle">
+        <div id="browseDetail">
+          <p class="eyebrow" id="detailGroup">Explore the model</p>
+          <h2 id="detailTitle">Select a muscle</h2>
+          <p class="description" id="detailText">Click a structure on the model or choose a name from the list.</p>
+          <div class="actions" id="selectionActions" hidden>
+            <button type="button" id="focus">Zoom to muscle</button>
+            <button type="button" id="isolate" aria-pressed="false">Isolate</button>
+            <button type="button" id="clear">Clear</button>
+          </div>
+        </div>
+        <div id="practiceDetail" hidden>
+          <p class="eyebrow">Find the muscle</p>
+          <h2 id="targetName" aria-live="polite"></h2>
+          <p class="description" id="feedback" role="status">Click the muscle on the model.</p>
+          <div class="actions">
+            <button type="button" id="reveal">Reveal</button>
+            <button type="button" id="next" class="primary">Next muscle</button>
+          </div>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head">
+          <h2 id="panelTitle">Muscle list</h2>
+          <button type="button" id="practice" aria-pressed="false">Practice</button>
+        </div>
+        <div id="catalog">
+          <input class="search" type="search" id="search" placeholder="Search muscle names" aria-label="Search muscle names">
+          <div class="filter-row">
+            <label><input type="checkbox" id="core" checked> Core muscles only</label>
+            <span id="count" role="status"></span>
+          </div>
+          <div class="list" id="list" aria-label="Muscles in this region"></div>
+        </div>
+        <p class="description" id="practiceHelp" hidden>Choose a body region to practice there. Use either side of the body to answer.</p>
+      </section>
+    </aside>
+  </div>
+  <details class="credits">
+    <summary>Model scope and credits</summary>
+    <p>This educational model shows a selection of muscles and related structures in an adult male reference. Paired muscles are selected together. It includes some deep muscles, and its colors are illustrative.</p>
+    <p>BodyParts3D, © The Database Center for Life Science, licensed under <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en">CC Attribution-Share Alike 2.1 Japan</a>.
+    <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html">Original dataset, BodyParts3D 3.0</a>.
+    The viewer downloads OrganUI’s adaptation. OrganUI selected and combined source meshes, simplified and reoriented them, recomputed normals, and added colors.
+    <a href="https://github.com/organui/muscles-3d/tree/1c746c36d12a78c5f3fd452dbe5d29ae869cad04/public/models">GLB and model attribution</a>.
+    Muscle descriptions are adapted from the <a href="https://github.com/organui/muscles-3d/blob/1c746c36d12a78c5f3fd452dbe5d29ae869cad04/src/anatomy.ts">OrganUI catalog</a>.
+    The OrganUI catalog MIT notice is included in this file’s source.</p>
+  </details>
+</main>
+<noscript><p class="shell">Enable JavaScript to explore the interactive model.</p></noscript>
+
+<!-- Three.js license
+The MIT License
+
+Copyright © 2010-2023 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+-->
+<!-- OrganUI catalog license
+MIT License
+
+Copyright (c) 2026 OrganUI contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-->
+<script id="muscle-data" type="application/json">
+[
+  {
+    "id": "frontalis",
+    "name": "Frontalis",
+    "group": "Face and scalp",
+    "color": "#ae3d4c",
+    "description": "Raises the eyebrows and wrinkles the forehead. It is the front belly of the scalp muscle."
+  },
+  {
+    "id": "occipitalis",
+    "name": "Occipitalis",
+    "group": "Face and scalp",
+    "color": "#be6061",
+    "description": "The back belly of the scalp muscle. It pulls the scalp backward over the skull."
+  },
+  {
+    "id": "epicranial-aponeurosis",
+    "name": "Epicranial aponeurosis",
+    "group": "Face and scalp",
+    "color": "#d8c9a8",
+    "description": "A tough sheet of tendon over the top of the skull that joins the frontalis in front to the occipitalis behind."
+  },
+  {
+    "id": "temporoparietalis",
+    "name": "Temporoparietalis",
+    "group": "Face and scalp",
+    "color": "#b35662",
+    "description": "A thin, variable sheet above the ear that helps tighten the scalp."
+  },
+  {
+    "id": "orbicularis-oculi",
+    "name": "Orbicularis oculi",
+    "group": "Face and scalp",
+    "color": "#ca7274",
+    "description": "A ring of muscle around the eye. It closes the eyelids, gently in blinking and tightly in squinting."
+  },
+  {
+    "id": "corrugator-supercilii",
+    "name": "Corrugator supercilii",
+    "group": "Face and scalp",
+    "color": "#ae483d",
+    "description": "Draws the eyebrows down and together, making vertical frown lines above the nose."
+  },
+  {
+    "id": "procerus",
+    "name": "Procerus",
+    "group": "Face and scalp",
+    "color": "#be606c",
+    "description": "Pulls the skin between the eyebrows down, making horizontal wrinkles over the bridge of the nose."
+  },
+  {
+    "id": "nasalis",
+    "name": "Nasalis",
+    "group": "Face and scalp",
+    "color": "#9b3133",
+    "description": "Compresses or flares the nostrils."
+  },
+  {
+    "id": "depressor-septi-nasi",
+    "name": "Depressor septi nasi",
+    "group": "Face and scalp",
+    "color": "#b35f56",
+    "description": "Pulls the tip of the nose and the nasal septum downward."
+  },
+  {
+    "id": "levator-labii-superioris-alaeque-nasi",
+    "name": "Levator labii superioris alaeque nasi",
+    "group": "Face and scalp",
+    "color": "#ca727e",
+    "description": "Lifts the upper lip and flares the nostril, as in a sneer."
+  },
+  {
+    "id": "levator-labii-superioris",
+    "name": "Levator labii superioris",
+    "group": "Face and scalp",
+    "color": "#ae3d3f",
+    "description": "Raises the upper lip."
+  },
+  {
+    "id": "zygomaticus-minor",
+    "name": "Zygomaticus minor",
+    "group": "Face and scalp",
+    "color": "#be6960",
+    "description": "Lifts the upper lip, helping to show the upper teeth."
+  },
+  {
+    "id": "zygomaticus-major",
+    "name": "Zygomaticus major",
+    "group": "Face and scalp",
+    "color": "#9b313f",
+    "description": "The main smiling muscle. It draws the corner of the mouth up and out."
+  },
+  {
+    "id": "levator-anguli-oris",
+    "name": "Levator anguli oris",
+    "group": "Face and scalp",
+    "color": "#b35658",
+    "description": "Raises the corner of the mouth."
+  },
+  {
+    "id": "risorius",
+    "name": "Risorius",
+    "group": "Face and scalp",
+    "color": "#ca7b72",
+    "description": "Pulls the corner of the mouth sideways."
+  },
+  {
+    "id": "orbicularis-oris",
+    "name": "Orbicularis oris",
+    "group": "Face and scalp",
+    "color": "#ae3d4c",
+    "description": "Encircles the mouth. It closes and purses the lips."
+  },
+  {
+    "id": "buccinator",
+    "name": "Buccinator",
+    "group": "Face and scalp",
+    "color": "#be6061",
+    "description": "The muscle of the cheek. It presses the cheek against the teeth, keeping food between them while chewing, and helps in blowing."
+  },
+  {
+    "id": "depressor-anguli-oris",
+    "name": "Depressor anguli oris",
+    "group": "Face and scalp",
+    "color": "#9b3c31",
+    "description": "Pulls the corner of the mouth down, as in frowning."
+  },
+  {
+    "id": "depressor-labii-inferioris",
+    "name": "Depressor labii inferioris",
+    "group": "Face and scalp",
+    "color": "#b35662",
+    "description": "Draws the lower lip down and out."
+  },
+  {
+    "id": "mentalis",
+    "name": "Mentalis",
+    "group": "Face and scalp",
+    "color": "#ca7274",
+    "description": "Raises and wrinkles the skin of the chin and pushes the lower lip forward, as in pouting."
+  },
+  {
+    "id": "masseter",
+    "name": "Masseter",
+    "group": "Chewing",
+    "color": "#a75144",
+    "description": "The strongest chewing muscle. It runs from the cheekbone to the angle of the jaw and closes the mouth."
+  },
+  {
+    "id": "temporalis",
+    "name": "Temporalis",
+    "group": "Chewing",
+    "color": "#c97254",
+    "description": "A fan-shaped muscle on the side of the skull. It closes the jaw and pulls it backward."
+  },
+  {
+    "id": "medial-pterygoid",
+    "name": "Medial pterygoid",
+    "group": "Chewing",
+    "color": "#8d5c3f",
+    "description": "Lies inside the jaw. It helps close the mouth and moves the jaw from side to side."
+  },
+  {
+    "id": "lateral-pterygoid",
+    "name": "Lateral pterygoid",
+    "group": "Chewing",
+    "color": "#bc5c4e",
+    "description": "Pulls the jaw forward and opens the mouth, and moves it side to side when grinding."
+  },
+  {
+    "id": "platysma",
+    "name": "Platysma",
+    "group": "Neck",
+    "color": "#b2383c",
+    "description": "A broad, thin sheet under the skin of the neck. It tenses the neck skin and helps pull the mouth down."
+  },
+  {
+    "id": "sternocleidomastoid",
+    "name": "Sternocleidomastoid",
+    "group": "Neck",
+    "color": "#b96b64",
+    "description": "Runs from the breastbone and collarbone to behind the ear. One side turns the head to the opposite side; both together bend the neck forward.",
+    "alias": "SCM"
+  },
+  {
+    "id": "digastric",
+    "name": "Digastric",
+    "group": "Neck",
+    "color": "#944a38",
+    "description": "A two-bellied muscle under the jaw. It opens the mouth and raises the hyoid bone in swallowing."
+  },
+  {
+    "id": "stylohyoid",
+    "name": "Stylohyoid",
+    "group": "Neck",
+    "color": "#bf4a4e",
+    "description": "Pulls the hyoid bone up and back during swallowing."
+  },
+  {
+    "id": "mylohyoid",
+    "name": "Mylohyoid",
+    "group": "Neck",
+    "color": "#c77c75",
+    "description": "Forms the floor of the mouth and raises it and the tongue when swallowing."
+  },
+  {
+    "id": "geniohyoid",
+    "name": "Geniohyoid",
+    "group": "Neck",
+    "color": "#b25138",
+    "description": "Lies above the mylohyoid and pulls the hyoid bone forward."
+  },
+  {
+    "id": "sternohyoid",
+    "name": "Sternohyoid",
+    "group": "Neck",
+    "color": "#b96467",
+    "description": "A strap muscle in the front of the neck that pulls the hyoid bone down after swallowing."
+  },
+  {
+    "id": "omohyoid",
+    "name": "Omohyoid",
+    "group": "Neck",
+    "color": "#944038",
+    "description": "A long, thin strap muscle with two bellies that lowers the hyoid bone."
+  },
+  {
+    "id": "sternothyroid",
+    "name": "Sternothyroid",
+    "group": "Neck",
+    "color": "#bf614a",
+    "description": "A strap muscle beneath the sternohyoid that pulls the larynx down."
+  },
+  {
+    "id": "thyrohyoid",
+    "name": "Thyrohyoid",
+    "group": "Neck",
+    "color": "#c77578",
+    "description": "A short strap muscle that lowers the hyoid bone or raises the larynx."
+  },
+  {
+    "id": "scalenus-anterior",
+    "name": "Scalenus anterior",
+    "group": "Neck",
+    "color": "#b24238",
+    "description": "Runs from the neck vertebrae to the first rib. It bends the neck and lifts the first rib in deep breathing."
+  },
+  {
+    "id": "scalenus-medius",
+    "name": "Scalenus medius",
+    "group": "Neck",
+    "color": "#b97564",
+    "description": "The largest scalene. It bends the neck to the side and lifts the first rib."
+  },
+  {
+    "id": "scalenus-posterior",
+    "name": "Scalenus posterior",
+    "group": "Neck",
+    "color": "#94383b",
+    "description": "The smallest scalene. It lifts the second rib and bends the neck sideways."
+  },
+  {
+    "id": "longus-colli",
+    "name": "Longus colli",
+    "group": "Neck",
+    "color": "#bf544a",
+    "description": "Lies against the front of the neck vertebrae and bends the neck forward."
+  },
+  {
+    "id": "longus-capitis",
+    "name": "Longus capitis",
+    "group": "Neck",
+    "color": "#c78675",
+    "description": "Runs up the front of the neck vertebrae to the skull and bends the head forward."
+  },
+  {
+    "id": "rectus-capitis-anterior",
+    "name": "Rectus capitis anterior",
+    "group": "Neck",
+    "color": "#b2383c",
+    "description": "A short muscle under the skull that bends the head forward at the top joint of the neck."
+  },
+  {
+    "id": "rectus-capitis-lateralis",
+    "name": "Rectus capitis lateralis",
+    "group": "Neck",
+    "color": "#b96b64",
+    "description": "A short muscle under the skull that tilts the head to the side."
+  },
+  {
+    "id": "trapezius",
+    "name": "Trapezius",
+    "group": "Back",
+    "color": "#a24f49",
+    "description": "A large diamond-shaped muscle of the upper back and neck. It lifts, pulls back and lowers the shoulder blades and steadies the head."
+  },
+  {
+    "id": "latissimus-dorsi",
+    "name": "Latissimus dorsi",
+    "group": "Back",
+    "color": "#c16f5c",
+    "description": "The broad muscle of the lower back. It pulls the arm down and back and rotates it inward, as in rowing or climbing."
+  },
+  {
+    "id": "levator-scapulae",
+    "name": "Levator scapulae",
+    "group": "Back",
+    "color": "#975235",
+    "description": "Runs from the upper neck vertebrae to the shoulder blade and lifts it."
+  },
+  {
+    "id": "rhomboid-major",
+    "name": "Rhomboid major",
+    "group": "Back",
+    "color": "#b85851",
+    "description": "Pulls the shoulder blade toward the spine and holds it against the chest wall."
+  },
+  {
+    "id": "rhomboid-minor",
+    "name": "Rhomboid minor",
+    "group": "Back",
+    "color": "#d07e6c",
+    "description": "Above the rhomboid major. It pulls the shoulder blade toward the spine."
+  },
+  {
+    "id": "serratus-posterior-superior",
+    "name": "Serratus posterior superior",
+    "group": "Back",
+    "color": "#a26349",
+    "description": "A thin muscle over the upper ribs at the back that may help lift them."
+  },
+  {
+    "id": "serratus-posterior-inferior",
+    "name": "Serratus posterior inferior",
+    "group": "Back",
+    "color": "#c1635c",
+    "description": "A thin muscle over the lower ribs at the back that may help pull them down."
+  },
+  {
+    "id": "splenius-capitis",
+    "name": "Splenius capitis",
+    "group": "Back",
+    "color": "#974735",
+    "description": "A broad strap at the back of the neck that extends and turns the head."
+  },
+  {
+    "id": "splenius-cervicis",
+    "name": "Splenius cervicis",
+    "group": "Back",
+    "color": "#b87051",
+    "description": "Below the splenius capitis. It extends and turns the neck."
+  },
+  {
+    "id": "iliocostalis",
+    "name": "Iliocostalis",
+    "group": "Back",
+    "color": "#d0726c",
+    "description": "The outer column of the erector spinae. It straightens the back and bends it to the side."
+  },
+  {
+    "id": "longissimus",
+    "name": "Longissimus",
+    "group": "Back",
+    "color": "#a25949",
+    "description": "The middle and longest column of the erector spinae. It straightens the back and neck."
+  },
+  {
+    "id": "spinalis",
+    "name": "Spinalis",
+    "group": "Back",
+    "color": "#c17b5c",
+    "description": "The inner column of the erector spinae, beside the spinous processes. It straightens the spine."
+  },
+  {
+    "id": "semispinalis",
+    "name": "Semispinalis",
+    "group": "Back",
+    "color": "#973c35",
+    "description": "A deep muscle of the upper back and neck that extends the head and spine."
+  },
+  {
+    "id": "multifidus",
+    "name": "Multifidus",
+    "group": "Back",
+    "color": "#b86451",
+    "description": "Short bundles along the spine that steady the vertebrae, especially in the lower back."
+  },
+  {
+    "id": "rotatores",
+    "name": "Rotatores",
+    "group": "Back",
+    "color": "#d08a6c",
+    "description": "The deepest small muscles of the back. They steady and rotate the vertebrae."
+  },
+  {
+    "id": "interspinales",
+    "name": "Interspinales",
+    "group": "Back",
+    "color": "#a24f49",
+    "description": "Small muscles between the spinous processes of neighbouring vertebrae. They help extend the spine."
+  },
+  {
+    "id": "intertransversarii",
+    "name": "Intertransversarii",
+    "group": "Back",
+    "color": "#c16f5c",
+    "description": "Small muscles between the transverse processes of neighbouring vertebrae. They help bend the spine sideways."
+  },
+  {
+    "id": "levatores-costarum",
+    "name": "Levatores costarum",
+    "group": "Back",
+    "color": "#975235",
+    "description": "Small muscles from the vertebrae to the ribs below that lift the ribs."
+  },
+  {
+    "id": "rectus-capitis-posterior-major",
+    "name": "Rectus capitis posterior major",
+    "group": "Back",
+    "color": "#b85851",
+    "description": "A suboccipital muscle under the base of the skull that extends and turns the head."
+  },
+  {
+    "id": "rectus-capitis-posterior-minor",
+    "name": "Rectus capitis posterior minor",
+    "group": "Back",
+    "color": "#d07e6c",
+    "description": "A small suboccipital muscle that extends the head."
+  },
+  {
+    "id": "obliquus-capitis-superior",
+    "name": "Obliquus capitis superior",
+    "group": "Back",
+    "color": "#a26349",
+    "description": "A suboccipital muscle that extends the head and tilts it to the side."
+  },
+  {
+    "id": "obliquus-capitis-inferior",
+    "name": "Obliquus capitis inferior",
+    "group": "Back",
+    "color": "#c1635c",
+    "description": "A suboccipital muscle that turns the head at the joint between the first two vertebrae."
+  },
+  {
+    "id": "pectoralis-major",
+    "name": "Pectoralis major",
+    "group": "Chest",
+    "color": "#aa4152",
+    "description": "The large fan-shaped chest muscle. It draws the arm across the body and rotates it inward."
+  },
+  {
+    "id": "pectoralis-minor",
+    "name": "Pectoralis minor",
+    "group": "Chest",
+    "color": "#c5595e",
+    "description": "Lies under the pectoralis major. It pulls the shoulder blade forward and down."
+  },
+  {
+    "id": "subclavius",
+    "name": "Subclavius",
+    "group": "Chest",
+    "color": "#91413b",
+    "description": "A small muscle under the collarbone that steadies it."
+  },
+  {
+    "id": "serratus-anterior",
+    "name": "Serratus anterior",
+    "group": "Chest",
+    "color": "#c4455a",
+    "description": "Wraps around the side of the chest from the ribs to the shoulder blade. It pulls the shoulder blade forward, as in punching or pushing."
+  },
+  {
+    "id": "external-intercostals",
+    "name": "External intercostals",
+    "group": "Chest",
+    "color": "#c3797d",
+    "description": "The outer layer between the ribs. They lift the ribs when breathing in."
+  },
+  {
+    "id": "internal-intercostals",
+    "name": "Internal intercostals",
+    "group": "Chest",
+    "color": "#aa4841",
+    "description": "The middle layer between the ribs. They help pull the ribs down when breathing out forcefully."
+  },
+  {
+    "id": "innermost-intercostals",
+    "name": "Innermost intercostals",
+    "group": "Chest",
+    "color": "#c5596b",
+    "description": "The deepest layer between the ribs, working with the internal intercostals."
+  },
+  {
+    "id": "transversus-thoracis",
+    "name": "Transversus thoracis",
+    "group": "Chest",
+    "color": "#913b3f",
+    "description": "A thin muscle on the inside of the front chest wall that helps pull the ribs down."
+  },
+  {
+    "id": "diaphragm",
+    "name": "Diaphragm",
+    "group": "Chest",
+    "color": "#c44d45",
+    "description": "The dome-shaped main muscle of breathing. It separates the chest from the abdomen and flattens to draw air into the lungs."
+  },
+  {
+    "id": "rectus-abdominis",
+    "name": "Rectus abdominis",
+    "group": "Abdomen",
+    "color": "#ae543d",
+    "description": "The paired vertical muscle at the front of the abdomen. It bends the trunk forward and supports the abdominal wall."
+  },
+  {
+    "id": "pyramidalis",
+    "name": "Pyramidalis",
+    "group": "Abdomen",
+    "color": "#be7e60",
+    "description": "A small triangular muscle at the lower end of the rectus abdominis. It tenses the linea alba."
+  },
+  {
+    "id": "linea-alba",
+    "name": "Linea alba",
+    "group": "Abdomen",
+    "color": "#d8c9a8",
+    "description": "A band of tendon down the midline of the abdomen where the flat abdominal muscles meet."
+  },
+  {
+    "id": "external-oblique",
+    "name": "External oblique",
+    "group": "Abdomen",
+    "color": "#b36956",
+    "description": "The outermost flat muscle on the side of the abdomen. It bends and turns the trunk and compresses the abdomen."
+  },
+  {
+    "id": "internal-oblique",
+    "name": "Internal oblique",
+    "group": "Abdomen",
+    "color": "#ca8e72",
+    "description": "Beneath the external oblique, with fibres running the other way. It bends and turns the trunk."
+  },
+  {
+    "id": "transversus-abdominis",
+    "name": "Transversus abdominis",
+    "group": "Abdomen",
+    "color": "#ae6e3d",
+    "description": "The deepest flat abdominal muscle. Its fibres run around the abdomen like a belt and compress it."
+  },
+  {
+    "id": "quadratus-lumborum",
+    "name": "Quadratus lumborum",
+    "group": "Abdomen",
+    "color": "#be7360",
+    "description": "Runs from the pelvis to the lowest rib in the back wall of the abdomen. It bends the trunk sideways and steadies the lowest rib."
+  },
+  {
+    "id": "pubococcygeus",
+    "name": "Pubococcygeus",
+    "group": "Pelvic floor",
+    "color": "#a7445d",
+    "description": "Part of the levator ani. It runs from the pubic bone to the tailbone and supports the pelvic organs."
+  },
+  {
+    "id": "puborectalis",
+    "name": "Puborectalis",
+    "group": "Pelvic floor",
+    "color": "#c95464",
+    "description": "Part of the levator ani. It forms a sling around the rectum that helps keep it closed."
+  },
+  {
+    "id": "iliococcygeus",
+    "name": "Iliococcygeus",
+    "group": "Pelvic floor",
+    "color": "#8d3f41",
+    "description": "The back part of the levator ani, forming much of the pelvic floor."
+  },
+  {
+    "id": "coccygeus",
+    "name": "Coccygeus",
+    "group": "Pelvic floor",
+    "color": "#bc4e69",
+    "description": "A small muscle behind the levator ani that supports the pelvic floor and the tailbone."
+  },
+  {
+    "id": "external-anal-sphincter",
+    "name": "External anal sphincter",
+    "group": "Pelvic floor",
+    "color": "#cd707c",
+    "description": "A ring of muscle around the anal canal under voluntary control."
+  },
+  {
+    "id": "deltoid",
+    "name": "Deltoid",
+    "group": "Shoulder",
+    "color": "#b24538",
+    "description": "The rounded muscle over the shoulder. It lifts the arm to the front, to the side and to the back."
+  },
+  {
+    "id": "supraspinatus",
+    "name": "Supraspinatus",
+    "group": "Shoulder",
+    "color": "#b97764",
+    "description": "A rotator cuff muscle above the spine of the shoulder blade. It starts lifting the arm to the side and steadies the shoulder joint."
+  },
+  {
+    "id": "infraspinatus",
+    "name": "Infraspinatus",
+    "group": "Shoulder",
+    "color": "#945738",
+    "description": "A rotator cuff muscle below the spine of the shoulder blade. It rotates the arm outward."
+  },
+  {
+    "id": "teres-minor",
+    "name": "Teres minor",
+    "group": "Shoulder",
+    "color": "#bf564a",
+    "description": "A small rotator cuff muscle that rotates the arm outward."
+  },
+  {
+    "id": "teres-major",
+    "name": "Teres major",
+    "group": "Shoulder",
+    "color": "#c78775",
+    "description": "Runs from the lower shoulder blade to the upper arm. It pulls the arm down and back and rotates it inward."
+  },
+  {
+    "id": "subscapularis",
+    "name": "Subscapularis",
+    "group": "Shoulder",
+    "color": "#b26138",
+    "description": "The rotator cuff muscle on the front of the shoulder blade. It rotates the arm inward."
+  },
+  {
+    "id": "biceps-brachii",
+    "name": "Biceps brachii",
+    "group": "Upper arm",
+    "color": "#a24950",
+    "description": "The two-headed muscle at the front of the upper arm. It bends the elbow and turns the palm up."
+  },
+  {
+    "id": "brachialis",
+    "name": "Brachialis",
+    "group": "Upper arm",
+    "color": "#c1605c",
+    "description": "Lies under the biceps and is the main muscle that bends the elbow."
+  },
+  {
+    "id": "coracobrachialis",
+    "name": "Coracobrachialis",
+    "group": "Upper arm",
+    "color": "#974435",
+    "description": "A small muscle on the inner upper arm that draws the arm forward and toward the body."
+  },
+  {
+    "id": "triceps-brachii",
+    "name": "Triceps brachii",
+    "group": "Upper arm",
+    "color": "#b8515a",
+    "description": "The three-headed muscle at the back of the upper arm. It straightens the elbow."
+  },
+  {
+    "id": "anconeus",
+    "name": "Anconeus",
+    "group": "Upper arm",
+    "color": "#d06f6c",
+    "description": "A small muscle behind the elbow that helps straighten it."
+  },
+  {
+    "id": "brachioradialis",
+    "name": "Brachioradialis",
+    "group": "Forearm",
+    "color": "#aa5241",
+    "description": "Runs along the thumb side of the forearm and bends the elbow, especially with the thumb up."
+  },
+  {
+    "id": "pronator-teres",
+    "name": "Pronator teres",
+    "group": "Forearm",
+    "color": "#c57759",
+    "description": "Turns the palm down and helps bend the elbow."
+  },
+  {
+    "id": "flexor-carpi-radialis",
+    "name": "Flexor carpi radialis",
+    "group": "Forearm",
+    "color": "#915d3b",
+    "description": "Bends the wrist and tilts the hand toward the thumb."
+  },
+  {
+    "id": "palmaris-longus",
+    "name": "Palmaris longus",
+    "group": "Forearm",
+    "color": "#c45a45",
+    "description": "A slender muscle with a long tendon that tenses the palm. It is absent in some people."
+  },
+  {
+    "id": "flexor-carpi-ulnaris",
+    "name": "Flexor carpi ulnaris",
+    "group": "Forearm",
+    "color": "#c38e79",
+    "description": "Bends the wrist and tilts the hand toward the little finger."
+  },
+  {
+    "id": "flexor-digitorum-superficialis",
+    "name": "Flexor digitorum superficialis",
+    "group": "Forearm",
+    "color": "#aa6b41",
+    "description": "Bends the middle joints of the four fingers."
+  },
+  {
+    "id": "flexor-digitorum-profundus",
+    "name": "Flexor digitorum profundus",
+    "group": "Forearm",
+    "color": "#c56b59",
+    "description": "A deep forearm muscle that bends the end joints of the four fingers."
+  },
+  {
+    "id": "flexor-pollicis-longus",
+    "name": "Flexor pollicis longus",
+    "group": "Forearm",
+    "color": "#91533b",
+    "description": "Bends the end joint of the thumb."
+  },
+  {
+    "id": "pronator-quadratus",
+    "name": "Pronator quadratus",
+    "group": "Forearm",
+    "color": "#c47845",
+    "description": "A square muscle above the wrist and the main muscle that turns the palm down."
+  },
+  {
+    "id": "supinator",
+    "name": "Supinator",
+    "group": "Forearm",
+    "color": "#c38679",
+    "description": "Wraps around the upper radius and turns the palm up."
+  },
+  {
+    "id": "extensor-carpi-radialis-longus",
+    "name": "Extensor carpi radialis longus",
+    "group": "Forearm",
+    "color": "#aa5e41",
+    "description": "Extends the wrist and tilts the hand toward the thumb."
+  },
+  {
+    "id": "extensor-carpi-radialis-brevis",
+    "name": "Extensor carpi radialis brevis",
+    "group": "Forearm",
+    "color": "#c58459",
+    "description": "Extends the wrist, working with the longus."
+  },
+  {
+    "id": "extensor-digitorum",
+    "name": "Extensor digitorum",
+    "group": "Forearm",
+    "color": "#91493b",
+    "description": "Straightens the four fingers and helps extend the wrist."
+  },
+  {
+    "id": "extensor-digiti-minimi",
+    "name": "Extensor digiti minimi",
+    "group": "Forearm",
+    "color": "#c46945",
+    "description": "Straightens the little finger."
+  },
+  {
+    "id": "extensor-carpi-ulnaris",
+    "name": "Extensor carpi ulnaris",
+    "group": "Forearm",
+    "color": "#c39779",
+    "description": "Extends the wrist and tilts the hand toward the little finger."
+  },
+  {
+    "id": "abductor-pollicis-longus",
+    "name": "Abductor pollicis longus",
+    "group": "Forearm",
+    "color": "#aa5241",
+    "description": "Moves the thumb away from the palm and helps tilt the wrist toward the thumb."
+  },
+  {
+    "id": "extensor-pollicis-brevis",
+    "name": "Extensor pollicis brevis",
+    "group": "Forearm",
+    "color": "#c57759",
+    "description": "Straightens the base of the thumb."
+  },
+  {
+    "id": "extensor-pollicis-longus",
+    "name": "Extensor pollicis longus",
+    "group": "Forearm",
+    "color": "#915d3b",
+    "description": "Straightens the end joint of the thumb."
+  },
+  {
+    "id": "extensor-indicis",
+    "name": "Extensor indicis",
+    "group": "Forearm",
+    "color": "#c45a45",
+    "description": "Straightens the index finger, as in pointing."
+  },
+  {
+    "id": "abductor-pollicis-brevis",
+    "name": "Abductor pollicis brevis",
+    "group": "Hand",
+    "color": "#ae3d54",
+    "description": "Part of the ball of the thumb. It moves the thumb away from the palm."
+  },
+  {
+    "id": "flexor-pollicis-brevis",
+    "name": "Flexor pollicis brevis",
+    "group": "Hand",
+    "color": "#be6068",
+    "description": "Part of the ball of the thumb. It bends the thumb at its base."
+  },
+  {
+    "id": "opponens-pollicis",
+    "name": "Opponens pollicis",
+    "group": "Hand",
+    "color": "#9b3431",
+    "description": "Part of the ball of the thumb. It brings the thumb across the palm to touch the fingers."
+  },
+  {
+    "id": "adductor-pollicis",
+    "name": "Adductor pollicis",
+    "group": "Hand",
+    "color": "#b35669",
+    "description": "A deep muscle of the palm that draws the thumb toward the hand, as in gripping."
+  },
+  {
+    "id": "abductor-digiti-minimi-hand",
+    "name": "Abductor digiti minimi (hand)",
+    "group": "Hand",
+    "color": "#ca727a",
+    "description": "Part of the pad below the little finger. It spreads the little finger away from the others."
+  },
+  {
+    "id": "flexor-digiti-minimi-brevis-hand",
+    "name": "Flexor digiti minimi brevis (hand)",
+    "group": "Hand",
+    "color": "#ae413d",
+    "description": "Part of the pad below the little finger. It bends the little finger at its base."
+  },
+  {
+    "id": "opponens-digiti-minimi-hand",
+    "name": "Opponens digiti minimi (hand)",
+    "group": "Hand",
+    "color": "#be6073",
+    "description": "Part of the pad below the little finger. It draws the little finger toward the thumb and cups the palm."
+  },
+  {
+    "id": "lumbricals-hand",
+    "name": "Lumbricals (hand)",
+    "group": "Hand",
+    "color": "#9b313a",
+    "description": "Four small muscles on the tendons in the palm. They bend the knuckles while straightening the finger joints."
+  },
+  {
+    "id": "palmar-interossei",
+    "name": "Palmar interossei",
+    "group": "Hand",
+    "color": "#b35956",
+    "description": "Small muscles between the bones of the palm that draw the fingers together."
+  },
+  {
+    "id": "dorsal-interossei-hand",
+    "name": "Dorsal interossei (hand)",
+    "group": "Hand",
+    "color": "#ca7284",
+    "description": "Small muscles between the bones of the hand that spread the fingers apart."
+  },
+  {
+    "id": "iliacus",
+    "name": "Iliacus",
+    "group": "Hip",
+    "color": "#a74744",
+    "description": "Fills the inside of the hip bone. With the psoas major it forms the iliopsoas, the strongest hip flexor."
+  },
+  {
+    "id": "psoas-major",
+    "name": "Psoas major",
+    "group": "Hip",
+    "color": "#c96654",
+    "description": "A long muscle beside the lumbar spine that bends the hip and lifts the thigh."
+  },
+  {
+    "id": "gluteus-maximus",
+    "name": "Gluteus maximus",
+    "group": "Hip",
+    "color": "#8d543f",
+    "description": "The largest muscle of the buttock. It extends the hip, as in climbing stairs or rising from a chair."
+  },
+  {
+    "id": "gluteus-medius",
+    "name": "Gluteus medius",
+    "group": "Hip",
+    "color": "#bc514e",
+    "description": "Lies under the gluteus maximus. It moves the thigh out to the side and keeps the pelvis level when walking."
+  },
+  {
+    "id": "gluteus-minimus",
+    "name": "Gluteus minimus",
+    "group": "Hip",
+    "color": "#cd7e70",
+    "description": "The deepest gluteal muscle. It works with the gluteus medius."
+  },
+  {
+    "id": "tensor-fasciae-latae",
+    "name": "Tensor fasciae latae",
+    "group": "Hip",
+    "color": "#a75e44",
+    "description": "A short muscle at the front of the hip that tenses the iliotibial band and helps bend and abduct the hip."
+  },
+  {
+    "id": "piriformis",
+    "name": "Piriformis",
+    "group": "Hip",
+    "color": "#c95854",
+    "description": "A pear-shaped muscle from the sacrum to the top of the thigh bone. It rotates the thigh outward."
+  },
+  {
+    "id": "gemellus-superior",
+    "name": "Gemellus superior",
+    "group": "Hip",
+    "color": "#8d4b3f",
+    "description": "A small muscle above the obturator internus tendon that rotates the thigh outward."
+  },
+  {
+    "id": "obturator-internus",
+    "name": "Obturator internus",
+    "group": "Hip",
+    "color": "#bc6b4e",
+    "description": "Runs from inside the pelvis around the hip bone to the thigh. It rotates the thigh outward."
+  },
+  {
+    "id": "gemellus-inferior",
+    "name": "Gemellus inferior",
+    "group": "Hip",
+    "color": "#cd7370",
+    "description": "A small muscle below the obturator internus tendon that rotates the thigh outward."
+  },
+  {
+    "id": "quadratus-femoris",
+    "name": "Quadratus femoris",
+    "group": "Hip",
+    "color": "#a75344",
+    "description": "A flat, square muscle below the gemelli that rotates the thigh outward."
+  },
+  {
+    "id": "obturator-externus",
+    "name": "Obturator externus",
+    "group": "Hip",
+    "color": "#c97454",
+    "description": "Covers the outside of the pelvic opening and rotates the thigh outward."
+  },
+  {
+    "id": "sartorius",
+    "name": "Sartorius",
+    "group": "Thigh",
+    "color": "#b2383e",
+    "description": "The longest muscle in the body. It crosses the front of the thigh and bends both hip and knee, as when sitting cross-legged."
+  },
+  {
+    "id": "rectus-femoris",
+    "name": "Rectus femoris",
+    "group": "Thigh",
+    "color": "#b96a64",
+    "description": "The part of the quadriceps that crosses the hip. It straightens the knee and helps bend the hip.",
+    "alias": "Quadriceps"
+  },
+  {
+    "id": "vastus-lateralis",
+    "name": "Vastus lateralis",
+    "group": "Thigh",
+    "color": "#944938",
+    "description": "The largest part of the quadriceps, on the outer thigh. It straightens the knee.",
+    "alias": "Quadriceps"
+  },
+  {
+    "id": "vastus-medialis",
+    "name": "Vastus medialis",
+    "group": "Thigh",
+    "color": "#bf4a50",
+    "description": "The part of the quadriceps on the inner thigh, bulging above the knee. It straightens the knee.",
+    "alias": "Quadriceps"
+  },
+  {
+    "id": "vastus-intermedius",
+    "name": "Vastus intermedius",
+    "group": "Thigh",
+    "color": "#c77b75",
+    "description": "The deep part of the quadriceps, under the rectus femoris. It straightens the knee.",
+    "alias": "Quadriceps"
+  },
+  {
+    "id": "pectineus",
+    "name": "Pectineus",
+    "group": "Thigh",
+    "color": "#b24f38",
+    "description": "A flat muscle at the top of the inner thigh that bends the hip and draws the thigh inward."
+  },
+  {
+    "id": "adductor-longus",
+    "name": "Adductor longus",
+    "group": "Thigh",
+    "color": "#b96468",
+    "description": "Draws the thigh inward and helps bend the hip."
+  },
+  {
+    "id": "adductor-brevis",
+    "name": "Adductor brevis",
+    "group": "Thigh",
+    "color": "#943e38",
+    "description": "Lies behind the adductor longus and draws the thigh inward."
+  },
+  {
+    "id": "adductor-magnus",
+    "name": "Adductor magnus",
+    "group": "Thigh",
+    "color": "#bf5f4a",
+    "description": "The largest adductor. It draws the thigh inward, and its hamstring part helps extend the hip."
+  },
+  {
+    "id": "adductor-minimus",
+    "name": "Adductor minimus",
+    "group": "Thigh",
+    "color": "#c77579",
+    "description": "The upper part of the adductor magnus, sometimes described separately. It draws the thigh inward."
+  },
+  {
+    "id": "gracilis",
+    "name": "Gracilis",
+    "group": "Thigh",
+    "color": "#b24038",
+    "description": "A long, thin muscle on the inner thigh that draws the thigh inward and bends the knee."
+  },
+  {
+    "id": "biceps-femoris",
+    "name": "Biceps femoris",
+    "group": "Thigh",
+    "color": "#b97464",
+    "description": "The outer hamstring, with two heads. It bends the knee and extends the hip.",
+    "alias": "Hamstrings"
+  },
+  {
+    "id": "semitendinosus",
+    "name": "Semitendinosus",
+    "group": "Thigh",
+    "color": "#94383d",
+    "description": "An inner hamstring with a long tendon. It bends the knee and extends the hip.",
+    "alias": "Hamstrings"
+  },
+  {
+    "id": "semimembranosus",
+    "name": "Semimembranosus",
+    "group": "Thigh",
+    "color": "#bf524a",
+    "description": "The deepest inner hamstring. It bends the knee and extends the hip.",
+    "alias": "Hamstrings"
+  },
+  {
+    "id": "tibialis-anterior",
+    "name": "Tibialis anterior",
+    "group": "Lower leg",
+    "color": "#a25e49",
+    "description": "Runs down the front of the shin. It lifts the foot and turns the sole inward."
+  },
+  {
+    "id": "extensor-hallucis-longus",
+    "name": "Extensor hallucis longus",
+    "group": "Lower leg",
+    "color": "#c1805c",
+    "description": "Straightens the big toe and helps lift the foot."
+  },
+  {
+    "id": "extensor-digitorum-longus",
+    "name": "Extensor digitorum longus",
+    "group": "Lower leg",
+    "color": "#976335",
+    "description": "Straightens the four small toes and helps lift the foot."
+  },
+  {
+    "id": "fibularis-tertius",
+    "name": "Fibularis tertius",
+    "group": "Lower leg",
+    "color": "#b86951",
+    "description": "A small muscle at the front of the lower leg that lifts the foot and turns the sole outward."
+  },
+  {
+    "id": "fibularis-longus",
+    "name": "Fibularis longus",
+    "group": "Lower leg",
+    "color": "#d08f6c",
+    "description": "Runs down the outer leg and under the foot. It points the foot and turns the sole outward.",
+    "alias": "Peroneus longus"
+  },
+  {
+    "id": "fibularis-brevis",
+    "name": "Fibularis brevis",
+    "group": "Lower leg",
+    "color": "#a27249",
+    "description": "Beneath the fibularis longus. It turns the sole outward.",
+    "alias": "Peroneus brevis"
+  },
+  {
+    "id": "gastrocnemius",
+    "name": "Gastrocnemius",
+    "group": "Lower leg",
+    "color": "#c1745c",
+    "description": "The two-headed calf muscle. It points the foot and helps bend the knee.",
+    "alias": "Calf"
+  },
+  {
+    "id": "soleus",
+    "name": "Soleus",
+    "group": "Lower leg",
+    "color": "#975735",
+    "description": "A broad, flat muscle under the gastrocnemius. It points the foot and steadies the leg when standing.",
+    "alias": "Calf"
+  },
+  {
+    "id": "plantaris",
+    "name": "Plantaris",
+    "group": "Lower leg",
+    "color": "#b88151",
+    "description": "A small muscle with a very long, thin tendon behind the knee and calf. It assists the gastrocnemius."
+  },
+  {
+    "id": "calcaneal-tendon",
+    "name": "Calcaneal (Achilles) tendon",
+    "group": "Lower leg",
+    "color": "#d8c9a8",
+    "description": "The Achilles tendon. It joins the gastrocnemius and soleus to the heel bone and is the strongest tendon in the body.",
+    "alias": "Achilles tendon"
+  },
+  {
+    "id": "popliteus",
+    "name": "Popliteus",
+    "group": "Lower leg",
+    "color": "#a26849",
+    "description": "A small muscle behind the knee that unlocks the straightened knee by rotating the leg."
+  },
+  {
+    "id": "flexor-digitorum-longus",
+    "name": "Flexor digitorum longus",
+    "group": "Lower leg",
+    "color": "#c18b5c",
+    "description": "A deep calf muscle that bends the four small toes and helps point the foot."
+  },
+  {
+    "id": "flexor-hallucis-longus",
+    "name": "Flexor hallucis longus",
+    "group": "Lower leg",
+    "color": "#974c35",
+    "description": "A deep calf muscle that bends the big toe and helps push off when walking."
+  },
+  {
+    "id": "tibialis-posterior",
+    "name": "Tibialis posterior",
+    "group": "Lower leg",
+    "color": "#b87551",
+    "description": "The deepest calf muscle. It points the foot, turns the sole inward and supports the arch."
+  },
+  {
+    "id": "extensor-digitorum-brevis",
+    "name": "Extensor digitorum brevis",
+    "group": "Foot",
+    "color": "#aa4141",
+    "description": "A small muscle on the top of the foot that straightens the toes."
+  },
+  {
+    "id": "extensor-hallucis-brevis",
+    "name": "Extensor hallucis brevis",
+    "group": "Foot",
+    "color": "#c56659",
+    "description": "A small muscle on the top of the foot that straightens the big toe."
+  },
+  {
+    "id": "abductor-hallucis",
+    "name": "Abductor hallucis",
+    "group": "Foot",
+    "color": "#914f3b",
+    "description": "Runs along the inner edge of the sole and moves the big toe away from the others."
+  },
+  {
+    "id": "flexor-digitorum-brevis",
+    "name": "Flexor digitorum brevis",
+    "group": "Foot",
+    "color": "#c44545",
+    "description": "Lies in the middle of the sole and bends the four small toes."
+  },
+  {
+    "id": "abductor-digiti-minimi-foot",
+    "name": "Abductor digiti minimi (foot)",
+    "group": "Foot",
+    "color": "#c38279",
+    "description": "Runs along the outer edge of the sole and moves the little toe outward."
+  },
+  {
+    "id": "quadratus-plantae",
+    "name": "Quadratus plantae",
+    "group": "Foot",
+    "color": "#aa5941",
+    "description": "A flat muscle in the sole that straightens the pull of the long toe flexor."
+  },
+  {
+    "id": "lumbricals-foot",
+    "name": "Lumbricals (foot)",
+    "group": "Foot",
+    "color": "#c55959",
+    "description": "Four small muscles in the sole that bend the toes at their bases."
+  },
+  {
+    "id": "flexor-hallucis-brevis",
+    "name": "Flexor hallucis brevis",
+    "group": "Foot",
+    "color": "#91453b",
+    "description": "A short muscle in the sole that bends the big toe at its base."
+  },
+  {
+    "id": "adductor-hallucis",
+    "name": "Adductor hallucis",
+    "group": "Foot",
+    "color": "#c46345",
+    "description": "A deep muscle of the sole with two heads that draws the big toe toward the others."
+  },
+  {
+    "id": "flexor-digiti-minimi-brevis-foot",
+    "name": "Flexor digiti minimi brevis (foot)",
+    "group": "Foot",
+    "color": "#c37979",
+    "description": "Bends the little toe at its base."
+  },
+  {
+    "id": "opponens-digiti-minimi-foot",
+    "name": "Opponens digiti minimi (foot)",
+    "group": "Foot",
+    "color": "#aa4d41",
+    "description": "A small, inconstant slip in the sole that draws the fifth metatarsal inward."
+  },
+  {
+    "id": "plantar-interossei",
+    "name": "Plantar interossei",
+    "group": "Foot",
+    "color": "#c57259",
+    "description": "Small muscles between the bones of the sole that draw the toes together."
+  },
+  {
+    "id": "dorsal-interossei-foot",
+    "name": "Dorsal interossei (foot)",
+    "group": "Foot",
+    "color": "#913b3b",
+    "description": "Small muscles between the bones of the foot that spread the toes apart."
+  }
+]
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"
+  integrity="sha384-qOkzR5Ke/XkQxuGVJ9hpFEpDlcoLtWwVYhnJf06cLIZa2vaIptSqaubivErzmD5O" crossorigin="anonymous"></script>
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+const entries = JSON.parse($("muscle-data").textContent);
+const muscles = new Map(entries.map((entry) => [entry.id, entry]));
+const regionGroups = {
+  Head: ["Face and scalp", "Chewing"],
+  Neck: ["Neck"],
+  Torso: ["Back", "Chest", "Abdomen", "Pelvic floor"],
+  Arms: ["Shoulder", "Upper arm", "Forearm", "Hand"],
+  Legs: ["Hip", "Thigh", "Lower leg", "Foot"]
+};
+const neckBack = new Set(["splenius-capitis", "splenius-cervicis", "rectus-capitis-posterior-major",
+  "rectus-capitis-posterior-minor", "obliquus-capitis-superior", "obliquus-capitis-inferior"]);
+for (const entry of entries) {
+  entry.region = neckBack.has(entry.id) ? "Neck" :
+    Object.keys(regionGroups).find((region) => regionGroups[region].includes(entry.group));
+}
+const core = new Set((
+  "frontalis occipitalis orbicularis-oculi orbicularis-oris zygomaticus-major buccinator masseter temporalis " +
+  "sternocleidomastoid platysma digastric scalenus-anterior scalenus-medius scalenus-posterior splenius-capitis " +
+  "trapezius latissimus-dorsi rhomboid-major levator-scapulae pectoralis-major pectoralis-minor serratus-anterior " +
+  "diaphragm rectus-abdominis external-oblique internal-oblique transversus-abdominis " +
+  "deltoid supraspinatus infraspinatus teres-minor subscapularis biceps-brachii brachialis triceps-brachii " +
+  "brachioradialis pronator-teres flexor-carpi-radialis flexor-carpi-ulnaris extensor-digitorum opponens-pollicis " +
+  "gluteus-maximus gluteus-medius psoas-major tensor-fasciae-latae sartorius rectus-femoris vastus-lateralis " +
+  "vastus-medialis vastus-intermedius adductor-longus gracilis biceps-femoris semitendinosus semimembranosus " +
+  "tibialis-anterior fibularis-longus gastrocnemius soleus extensor-digitorum-longus"
+).split(" "));
+// Practice targets are surface structures that can be identified in a standard view.
+const practiceViews = {
+  frontalis: "Front", "orbicularis-oculi": "Front", "orbicularis-oris": "Front",
+  "zygomaticus-major": "Left", masseter: "Left", temporalis: "Left",
+  sternocleidomastoid: "Left", platysma: "Front",
+  trapezius: "Back", "latissimus-dorsi": "Back", "pectoralis-major": "Front",
+  "external-oblique": "Front",
+  deltoid: "Front", "biceps-brachii": "Front", "triceps-brachii": "Back",
+  brachioradialis: "Front", "extensor-digitorum": "Back",
+  "gluteus-maximus": "Back", sartorius: "Front", "rectus-femoris": "Front",
+  "vastus-lateralis": "Front", "biceps-femoris": "Back",
+  gastrocnemius: "Back", "tibialis-anterior": "Front"
+};
+const angles = {
+  Front: { yaw: 0, title: "Anterior" },
+  Back: { yaw: Math.PI, title: "Posterior" },
+  Left: { yaw: Math.PI / 2, title: "Left lateral" },
+  Right: { yaw: -Math.PI / 2, title: "Right lateral" }
+};
+
+let region = "All";
+let angle = "Front";
+let selected = null;
+let hitPoint = null;
+let isolated = false;
+let practicing = false;
+let target = null;
+let answered = false;
+let renderer;
+let camera;
+let scene;
+let width = 1;
+let height = 1;
+let pendingFrame = false;
+let fitBounds = null;
+let raycaster;
+let center;
+let yaw = 0;
+let pitch = 0;
+let distance = 12;
+const meshes = [];
+const bounds = new Map();
+const stage = $("stage");
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+const normalize = (str) => str.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const inRegion = (entry) => region === "All" || region === entry.region;
+
+function populateList() {
+  const oldList = $("list");
+  const query = normalize($("search").value);
+  const terms = query.split(" ").filter(Boolean);
+  const matches = entries.filter((entry) => inRegion(entry) &&
+    (!($("core").checked) || query || core.has(entry.id)) &&
+    terms.every((term) => normalize(entry.name + " " + (entry.alias || "")).includes(term)));
+  $("count").textContent = matches.length + (matches.length === 1 ? " result" : " results");
+  const fragment = document.createDocumentFragment();
+  let lastGroup;
+  for (const entry of matches) {
+    if (entry.group !== lastGroup) {
+      const heading = document.createElement("h3");
+      heading.textContent = entry.group;
+      fragment.append(heading);
+      lastGroup = entry.group;
+    }
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.muscle = entry.id;
+    button.setAttribute("aria-pressed", String(selected === entry));
+    const swatch = document.createElement("span");
+    swatch.className = "swatch";
+    swatch.style.backgroundColor = entry.color;
+    swatch.setAttribute("aria-hidden", "true");
+    button.append(swatch, entry.name);
+    fragment.append(button);
+  }
+  if (!matches.length) {
+    const message = document.createElement("p");
+    message.className = "description";
+    message.textContent = "No matches in this region.";
+    fragment.append(message);
+  }
+  oldList.replaceChildren(fragment);
+}
+
+function updatePress(container, attribute, value) {
+  for (const button of $(container).querySelectorAll("button")) {
+    button.setAttribute("aria-pressed", String(button.dataset[attribute] === value));
+  }
+}
+
+function select(entry, point = null) {
+  selected = entry;
+  hitPoint = point;
+  if (!entry) isolated = false;
+  $("detailGroup").textContent = entry ? entry.region + " · " + entry.group : "Explore the model";
+  $("detailTitle").textContent = entry ? entry.name : "Select a muscle";
+  $("detailText").textContent = entry ? entry.description :
+    "Click a structure on the model or choose a name from the list.";
+  $("selectionActions").hidden = !entry || !renderer;
+  $("isolate").setAttribute("aria-pressed", String(isolated));
+  $("isolate").textContent = isolated ? "Show all" : "Isolate";
+  $("callout").textContent = entry ? entry.name : "";
+  updatePress("list", "muscle", entry?.id);
+  applyEmphasis();
+}
+
+function applyEmphasis() {
+  for (const mesh of meshes) {
+    const entry = mesh.userData.entry;
+    const active = entry === selected;
+    const ghost = Boolean(selected && !active);
+    mesh.visible = !isolated || active;
+    mesh.material = active ? mesh.userData.highlight : ghost ? ghostMaterial : mesh.userData.base;
+    mesh.renderOrder = ghost ? 2 : 0;
+  }
+  requestFrame();
+}
+
+function setRegion(value) {
+  region = value;
+  $("search").value = "";
+  select(null);
+  updatePress("regions", "region", region);
+  populateList();
+  if (practicing) nextQuestion();
+  else setView(angle || "Front");
+}
+
+function setView(name, box = bounds.get(region)) {
+  angle = name;
+  yaw = angles[name].yaw;
+  pitch = 0;
+  updateAngle();
+  frame(box);
+}
+
+function updateAngle() {
+  $("orientation").textContent = angle ? angles[angle].title : "Custom view";
+  updatePress("views", "angle", angle);
+}
+
+function direction() {
+  return new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch),
+    Math.cos(yaw) * Math.cos(pitch));
+}
+
+function frame(box) {
+  if (!renderer || !box || box.isEmpty()) return;
+  fitBounds = box;
+  box.getCenter(center);
+  const view = direction();
+  const right = new THREE.Vector3().crossVectors(camera.up, view).normalize();
+  const up = new THREE.Vector3().crossVectors(view, right).normalize();
+  const vertical = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const horizontal = vertical * camera.aspect;
+  distance = .13;
+  for (const x of [box.min.x, box.max.x]) {
+    for (const y of [box.min.y, box.max.y]) {
+      for (const z of [box.min.z, box.max.z]) {
+        const delta = new THREE.Vector3(x, y, z).sub(center);
+        const offset = Math.max(Math.abs(delta.dot(right)) / horizontal, Math.abs(delta.dot(up)) / vertical);
+        distance = Math.max(distance, delta.dot(view) + offset * 1.17);
+      }
+    }
+  }
+  requestFrame();
+}
+
+function rotate(dx, dy) {
+  fitBounds = null;
+  yaw -= dx;
+  pitch = clamp(pitch + dy, -1.53, 1.53);
+  if (angle) {
+    angle = null;
+    updateAngle();
+  }
+  requestFrame();
+}
+
+function zoom(factor) {
+  fitBounds = null;
+  distance = clamp(distance * factor, .075, 46);
+  requestFrame();
+}
+
+function pan(dx, dy) {
+  fitBounds = null;
+  camera.updateMatrix();
+  const unit = 2 * distance * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / height;
+  const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0);
+  const up = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1);
+  center.addScaledVector(right, -dx * unit).addScaledVector(up, dy * unit);
+  requestFrame();
+}
+
+function requestFrame() {
+  if (!renderer || pendingFrame) return;
+  pendingFrame = true;
+  requestAnimationFrame(() => {
+    pendingFrame = false;
+    camera.position.copy(direction().multiplyScalar(distance).add(center));
+    camera.lookAt(center);
+    renderer.render(scene, camera);
+    drawLabel();
+  });
+}
+
+function drawLabel() {
+  const label = $("callout");
+  const leader = $("leader");
+  if (!selected?.mesh?.visible || !$("labels").checked) {
+    label.hidden = true;
+    leader.setAttribute("hidden", "");
+    return;
+  }
+  const points = selected.mesh.userData.anchors;
+  const candidate = points.reduce((nearest, point) =>
+    camera.position.distanceToSquared(point) < camera.position.distanceToSquared(nearest) ? point : nearest);
+  const projected = (hitPoint || candidate).clone().project(camera);
+  const x = (projected.x + 1) * width / 2;
+  const y = (1 - projected.y) * height / 2;
+  if (projected.z < -1 || projected.z > 1 || x < 0 || x > width || y < 0 || y > height) {
+    label.hidden = true;
+    leader.setAttribute("hidden", "");
+    return;
+  }
+  label.hidden = false;
+  leader.removeAttribute("hidden");
+  const labelWidth = label.offsetWidth;
+  const left = clamp(x < width * .54 ? x + 34 : x - labelWidth - 34, 8, width - labelWidth - 8);
+  const top = clamp(y - 23, label.offsetHeight / 2 + 7, height - label.offsetHeight / 2 - 7);
+  label.style.left = left + "px";
+  label.style.top = top + "px";
+  const [line, dot] = leader.children;
+  line.setAttribute("x1", x);
+  line.setAttribute("y1", y);
+  line.setAttribute("x2", left > x ? left : left + labelWidth);
+  line.setAttribute("y2", top);
+  dot.setAttribute("cx", x);
+  dot.setAttribute("cy", y);
+}
+
+function setPractice(on) {
+  practicing = on;
+  $("practice").setAttribute("aria-pressed", String(on));
+  $("practice").textContent = on ? "Exit practice" : "Practice";
+  $("panelTitle").textContent = on ? "Practice mode" : "Muscle list";
+  $("catalog").hidden = $("browseDetail").hidden = on;
+  $("practiceDetail").hidden = $("practiceHelp").hidden = !on;
+  select(null);
+  if (on) nextQuestion();
+  else setView(angle || "Front");
+}
+
+function nextQuestion() {
+  const pool = Object.keys(practiceViews).map((id) => muscles.get(id)).filter(inRegion);
+  const remaining = pool.filter((entry) => entry !== target);
+  const choices = remaining.length ? remaining : pool;
+  target = choices[Math.floor(Math.random() * choices.length)];
+  answered = false;
+  $("targetName").textContent = target.name;
+  $("feedback").textContent = "Click the muscle on the model.";
+  $("reveal").disabled = false;
+  select(null);
+  setView(practiceViews[target.id], bounds.get(target.region));
+}
+
+function answerPractice(entry, point, revealing = false) {
+  if (answered) return;
+  if (entry !== target) {
+    $("feedback").textContent = "You selected " + entry.name + ". Try again.";
+    return;
+  }
+  answered = true;
+  $("reveal").disabled = true;
+  $("feedback").textContent = (revealing ? "Highlighted on the model. " : "Correct! ") + entry.description;
+  select(entry, point);
+  if (revealing) setView(practiceViews[target.id], bounds.get(target.region));
+}
+
+function pick(event) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  raycaster.setFromCamera(new THREE.Vector2(
+    (event.clientX - rect.left) / rect.width * 2 - 1,
+    -(event.clientY - rect.top) / rect.height * 2 + 1
+  ), camera);
+  const visible = meshes.filter((mesh) => mesh.visible);
+  const hit = raycaster.intersectObjects(visible, false)[0];
+  if (!hit) {
+    if (!practicing) select(null);
+    return;
+  }
+  const entry = hit.object.userData.entry;
+  if (practicing) answerPractice(entry, hit.point);
+  else select(entry, hit.point);
+}
+
+function attachCanvasControls(canvas) {
+  const pointers = new Map();
+  let start = null;
+  let moved = false;
+  const measure = () => {
+    const [a, b] = [...pointers.values()];
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, gap: Math.hypot(a.x - b.x, a.y - b.y) };
+  };
+  canvas.addEventListener("pointerdown", (event) => {
+    if (pointers.size >= 2 || event.button > 2) return;
+    const point = { x: event.clientX, y: event.clientY, panning: event.button !== 0 || event.shiftKey };
+    pointers.set(event.pointerId, point);
+    canvas.setPointerCapture(event.pointerId);
+    if (pointers.size === 1) {
+      start = point;
+      moved = point.panning;
+    } else {
+      moved = true;
+    }
+  });
+  canvas.addEventListener("pointermove", (event) => {
+    const previous = pointers.get(event.pointerId);
+    if (!previous) return;
+    const oldGesture = pointers.size === 2 ? measure() : null;
+    const next = { ...previous, x: event.clientX, y: event.clientY };
+    pointers.set(event.pointerId, next);
+    if (oldGesture) {
+      const gesture = measure();
+      if (oldGesture.gap > 8 && gesture.gap > 8) zoom(oldGesture.gap / gesture.gap);
+      pan(gesture.x - oldGesture.x, gesture.y - oldGesture.y);
+      return;
+    }
+    if (!moved && Math.hypot(next.x - start.x, next.y - start.y) < 5) return;
+    const from = moved ? previous : start;
+    moved = true;
+    if (previous.panning || event.shiftKey) pan(next.x - from.x, next.y - from.y);
+    else rotate((next.x - from.x) * .008, (next.y - from.y) * .008);
+  });
+  function pointerEnd(event) {
+    if (!pointers.has(event.pointerId)) return;
+    if (event.type === "pointerup" && !moved && pointers.size === 1) pick(event);
+    pointers.delete(event.pointerId);
+    if (!pointers.size) start = null;
+  }
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+    canvas.addEventListener(type, pointerEnd);
+  }
+  canvas.addEventListener("contextmenu", (event) => event.preventDefault());
+  canvas.addEventListener("wheel", (event) => {
+    event.preventDefault();
+    const pixels = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? height : 1);
+    zoom(Math.exp(clamp(pixels, -500, 500) * .0015));
+  }, { passive: false });
+  canvas.addEventListener("keydown", (event) => {
+    const arrows = { ArrowLeft: [.15, 0], ArrowRight: [-.15, 0],
+      ArrowUp: [0, -.15], ArrowDown: [0, .15] };
+    if (arrows[event.key]) {
+      rotate(...arrows[event.key]);
+    } else if (event.key === "+" || event.key === "=") {
+      zoom(.82);
+    } else if (event.key === "-" || event.key === "_") {
+      zoom(1 / .82);
+    } else if (event.key === "Home") {
+      resetView();
+    } else if (event.key === "Escape" && !practicing) {
+      select(null);
+    } else return;
+    event.preventDefault();
+  });
+}
+
+function resetView() {
+  if (practicing) {
+    select(null);
+    answered = false;
+    $("feedback").textContent = "Click the muscle on the model.";
+    $("reveal").disabled = false;
+    setView(practiceViews[target.id], bounds.get(target.region));
+  } else {
+    setRegion("All");
+    setView("Front");
+  }
+}
+
+let ghostMaterial;
+// Both URLs point to the same pinned release of the BodyParts3D adaptation.
+const modelUrls = [
+  "https://raw.githubusercontent.com/organui/muscles-3d/1c746c36d12a78c5f3fd452dbe5d29ae869cad04/public/models/muscles.glb",
+  "https://cdn.jsdelivr.net/gh/organui/muscles-3d@1c746c36d12a78c5f3fd452dbe5d29ae869cad04/public/models/muscles.glb"
+];
+
+async function downloadModel() {
+  for (const url of modelUrls) {
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(25000) });
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      const buffer = await response.arrayBuffer();
+      if (buffer.byteLength !== 5624592 ||
+          new DataView(buffer).getUint32(0, true) !== 0x46546c67) {
+        throw new Error("Unexpected model file");
+      }
+      return buffer;
+    } catch (error) {
+      console.warn("Model download failed", error);
+    }
+  }
+  throw new Error("The anatomy model could not be downloaded.");
+}
+
+// This model uses interleaved float positions/normals and uint16 triangle indices.
+function loadMeshes(buffer) {
+  const bytes = new Uint8Array(buffer);
+  const header = new DataView(buffer);
+  if (header.getUint32(0, true) !== 0x46546c67) throw new Error("Invalid anatomy model");
+  const jsonLength = header.getUint32(12, true);
+  const dataOffset = 28 + jsonLength;
+  const doc = JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + jsonLength)));
+  for (const node of doc.nodes) {
+    const entry = muscles.get(node.name);
+    const part = doc.meshes[node.mesh].primitives[0];
+    const position = doc.accessors[part.attributes.POSITION];
+    const normal = doc.accessors[part.attributes.NORMAL];
+    const positionView = doc.bufferViews[position.bufferView];
+    const points = new THREE.InterleavedBuffer(new Float32Array(
+      bytes.buffer, dataOffset + positionView.byteOffset, position.count * 6
+    ), 6);
+    const elements = doc.accessors[part.indices];
+    const indexView = doc.bufferViews[elements.bufferView];
+    const indices = new Uint16Array(bytes.buffer,
+      dataOffset + indexView.byteOffset + (elements.byteOffset || 0), elements.count);
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.InterleavedBufferAttribute(points, 3, (position.byteOffset || 0) / 4));
+    geometry.setAttribute("normal", new THREE.InterleavedBufferAttribute(points, 3, (normal.byteOffset || 0) / 4));
+    geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
+    const color = new THREE.Color(entry.color).lerp(new THREE.Color("#973f3a"), .19);
+    const base = new THREE.MeshStandardMaterial({ color, roughness: .73, side: THREE.DoubleSide });
+    const highlight = new THREE.MeshStandardMaterial({
+      color: "#d35f48", roughness: .62, emissive: "#67200b", emissiveIntensity: .12, side: THREE.DoubleSide
+    });
+    const mesh = new THREE.Mesh(geometry, base);
+    mesh.name = entry.id;
+    entry.mesh = mesh;
+    mesh.userData = { entry, base, highlight, anchors: surfaceAnchors(geometry) };
+    meshes.push(mesh);
+    scene.add(mesh);
+    bounds.get("All").union(geometry.boundingBox);
+    bounds.get(entry.region).union(geometry.boundingBox);
+  }
+}
+
+// Use actual surface vertices for callouts, including one per side for paired meshes.
+function surfaceAnchors(geometry) {
+  const position = geometry.attributes.position;
+  const bothSides = geometry.boundingBox.min.x < -.075 && geometry.boundingBox.max.x > .075;
+  const subsets = bothSides ? [-1, 1] : [0];
+  return subsets.map((side) => {
+    const box = new THREE.Box3();
+    const vertex = new THREE.Vector3();
+    for (let i = 0; i < position.count; i++) {
+      vertex.fromBufferAttribute(position, i);
+      if (!side || vertex.x * side > 0) box.expandByPoint(vertex);
+    }
+    const middle = box.getCenter(new THREE.Vector3());
+    let bestDistance = Infinity;
+    const best = new THREE.Vector3();
+    for (let i = 0; i < position.count; i++) {
+      vertex.fromBufferAttribute(position, i);
+      if (side && vertex.x * side <= 0) continue;
+      const distance = vertex.distanceToSquared(middle);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best.copy(vertex);
+      }
+    }
+    return best;
+  });
+}
+
+function startViewer(model) {
+  const output = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "high-performance" });
+  output.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
+  output.setClearColor(0xffffff, 0);
+  output.toneMapping = THREE.ACESFilmicToneMapping;
+  output.toneMappingExposure = 1.24;
+  camera = new THREE.PerspectiveCamera(40, 1, .015, 90);
+  scene = new THREE.Scene();
+  center = new THREE.Vector3();
+  raycaster = new THREE.Raycaster();
+  ghostMaterial = new THREE.MeshStandardMaterial({
+    color: "#777e70", transparent: true, opacity: .105, depthWrite: false, roughness: .9
+  });
+  for (const key of ["All", ...Object.keys(regionGroups)]) bounds.set(key, new THREE.Box3());
+  loadMeshes(model);
+
+  scene.add(new THREE.HemisphereLight(0xfff8e9, 0xb7a397, 2.0));
+  for (const [position, color, power] of [
+    [[-4, 7, 6], 0xffeedc, 2.0], [[4, 3, -5], 0xffeee2, 1.65],
+    [[4, 1, 5], 0xe7f0ff, .55], [[-4, 1, -5], 0xe7f0ff, .45]
+  ]) {
+    const light = new THREE.DirectionalLight(color, power);
+    light.position.set(...position);
+    scene.add(light);
+  }
+
+  renderer = output;
+  const canvas = renderer.domElement;
+  canvas.id = "model";
+  canvas.tabIndex = 0;
+  canvas.setAttribute("aria-label", "Interactive 3D muscle model");
+  canvas.setAttribute("aria-describedby", "controlsHint");
+  stage.prepend(canvas);
+  function resize() {
+    width = stage.clientWidth;
+    height = stage.clientHeight;
+    if (!width || !height) return;
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    renderer.setSize(width, height, false);
+    if (fitBounds) frame(fitBounds);
+    else requestFrame();
+  }
+  new ResizeObserver(resize).observe(stage);
+  attachCanvasControls(canvas);
+  canvas.addEventListener("webglcontextlost", (event) => {
+    event.preventDefault();
+    $("stageStatus").textContent = "The 3D view lost its graphics connection. Reload the page to restore it.";
+    $("stageStatus").hidden = false;
+  });
+  canvas.addEventListener("webglcontextrestored", () => {
+    $("stageStatus").hidden = true;
+    requestFrame();
+  });
+  resize();
+  $("orientation").hidden = false;
+  $("stageStatus").hidden = true;
+}
+
+$("regions").addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-region]");
+  if (button) setRegion(button.dataset.region);
+});
+$("views").addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-angle]");
+  if (button) setView(button.dataset.angle, isolated ? selected.mesh.geometry.boundingBox : bounds.get(region));
+});
+$("search").addEventListener("input", populateList);
+$("core").addEventListener("change", populateList);
+$("labels").addEventListener("change", requestFrame);
+$("list").addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-muscle]");
+  if (button) {
+    const entry = muscles.get(button.dataset.muscle);
+    select(entry);
+    if (isolated) frame(entry.mesh.geometry.boundingBox);
+  }
+});
+$("focus").addEventListener("click", () => frame(selected.mesh.geometry.boundingBox));
+$("isolate").addEventListener("click", () => {
+  isolated = !isolated;
+  select(selected, hitPoint);
+  frame(isolated ? selected.mesh.geometry.boundingBox : bounds.get(region));
+});
+$("clear").addEventListener("click", () => {
+  const wasIsolated = isolated;
+  select(null);
+  if (wasIsolated) frame(bounds.get(region));
+});
+$("in").addEventListener("click", () => zoom(.82));
+$("out").addEventListener("click", () => zoom(1 / .82));
+$("reset").addEventListener("click", resetView);
+$("practice").addEventListener("click", () => setPractice(!practicing));
+$("next").addEventListener("click", nextQuestion);
+$("reveal").addEventListener("click", () => answerPractice(target, null, true));
+populateList();
+
+const graphicsControls = document.querySelectorAll(".toolbar button, #practice, #labels");
+for (const button of graphicsControls) button.disabled = true;
+let failureMessage = "The 3D viewer could not load. Check your internet connection. You can still use the muscle list.";
+try {
+  if (!window.THREE) throw new Error("Three.js did not load.");
+  const model = await downloadModel();
+  failureMessage = "The 3D model could not open. Try a browser with WebGL enabled. You can still use the muscle list.";
+  startViewer(model);
+  if (selected) select(selected);
+  setView(angle || "Front");
+  for (const button of graphicsControls) button.disabled = false;
+} catch (error) {
+  console.error(error);
+  renderer = null;
+  $("stageStatus").textContent = failureMessage;
+  $("controlsHint").textContent = "Choose a muscle from the list to read about it.";
+}
+
+});
+</script>
+</body>
+</html>
